@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Piano circle of fifths</title>
+<meta name="claude:search" content="An interactive circle of fifths for piano. Turn the wheel by dragging it to pick a key, then see its sharps or flats, relative minor and seven chords drawn on piano keys with finger numbers for either hand. Tap chords, keys or progressions to hear them, and switch between root position and inversions. Dark violet and green look. Also known as a chord wheel or piano chord chart.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;700;900&family=Instrument+Serif:ital@1&display=swap">
+<style>
+:root{--bg:#0d0a1a;--ink:#f1eefb;--soft:#b9b3d3;--line:#4a4468;--green:#45d69a;--amber:#f5b04d;--cyan:#5cc3e6;--violet:#6a50c7}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;color:var(--ink);font:500 16px/1.5 'Hanken Grotesk',system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+background:radial-gradient(circle at 18% 14%,#3d2f82 0,transparent 42%),radial-gradient(circle at 85% 78%,#174a42 0,transparent 45%),var(--bg);background-repeat:no-repeat}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:22px;background:#ffffff0d;padding:8px 16px}
+button[aria-pressed=true]{border-color:var(--green);background:#45d69a2e}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:1180px;margin:auto;padding:22px 16px 48px;display:grid;gap:20px}
+h1{margin:0;font-weight:900;font-size:clamp(34px,8vw,50px);line-height:1.05;letter-spacing:-.04em}
+#sub{margin:2px 0 0;font:italic 400 clamp(26px,6.5vw,38px)/1.15 'Instrument Serif',Georgia,serif;color:var(--green)}
+#info{margin:8px 0 0;color:var(--soft);min-height:48px;margin-bottom:10px}
+#info b{color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#wheel{display:block;width:100%;max-width:540px;margin:4px auto 0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;border-radius:50%}
+#wheel.drag{cursor:grabbing}
+#wheel text{text-anchor:middle;dominant-baseline:central;fill:var(--ink);font-family:'Hanken Grotesk',system-ui,sans-serif;pointer-events:none}
+#wheel .num{font:italic 26px 'Instrument Serif',Georgia,serif;fill:#c0b2ff}
+#wheel .num.in{font-size:16px;fill:#ffd394}
+.w{stroke:#6f688f;stroke-width:1;transition:fill .18s}
+.turn{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:start}}
+</style>
+<main>
+<section aria-label="Wheel">
+  <h1 id="head">Key of G major</h1>
+  <p id="sub">neighbours belong together.</p>
+  <p id="info" aria-live="polite"></p>
+  <div class="row" id="views" role="group" aria-label="What the wheel shows">
+    <button id="v-chords" data-v="chords">Chords</button>
+    <button id="v-signs" data-v="signs">Sharps and flats</button>
+    <button id="v-minors" data-v="minors">Minors</button>
+  </div>
+  <svg id="wheel" viewBox="-238 -238 476 476" tabindex="0" role="slider" aria-label="Circle of fifths. Drag to turn, or use the left and right arrow keys" aria-valuemin="0" aria-valuemax="11"></svg>
+  <div class="turn">
+    <button id="left" aria-label="Turn anticlockwise around the circle, one key">← Anticlockwise</button>
+    <button id="right" aria-label="Turn clockwise around the circle, one key">Clockwise →</button>
+    <button id="enh" hidden></button>
+  </div>
+</section>
+<style>
+#lab{border:1px solid var(--line);border-radius:26px;background:#ffffff0f;padding:20px 16px;display:grid;gap:18px}
+#lab h2{margin:0 0 8px;font-size:18px;line-height:1.2;font-weight:700}
+#lab p{margin:0;color:var(--soft);font-size:15px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:8px;margin-top:12px}
+.card{border-radius:14px;padding:10px 8px;gap:2px;display:grid;justify-items:center;line-height:1.2;background:#6a50c733}
+.card strong{font-size:18px;font-weight:900}
+.card i{font:italic 18px 'Instrument Serif',Georgia,serif;color:#c0b2ff}
+.card small{font-size:13px;color:var(--soft)}
+.card svg{width:100%;margin:6px 0 4px}
+.card b{font-size:15px}
+#keys{display:block;width:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#keys .k{cursor:pointer}
+.keys text,#keys text{text-anchor:middle;font-family:'Hanken Grotesk',system-ui,sans-serif;font-weight:700;pointer-events:none}
+.card.home{border-color:var(--green);background:#45d69a26}
+.card.on{background:var(--green);color:#08221a;border-color:var(--green)}
+.card.on i,.card.on small,.card.on b{color:#08221a}
+#tempo{width:100%;height:44px;accent-color:var(--green)}
+#progs button{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:20px;line-height:1.2}
+</style>
+<section id="lab" aria-label="Chord lab">
+  <div class="row" role="group" aria-label="Major or minor">
+    <button id="m-major" data-m="0"></button><button id="m-minor" data-m="1"></button>
+  </div>
+  <div><h2 id="kt"></h2><svg id="keys" viewBox="0 0 282 96" role="img"></svg></div>
+  <div><h2>Chord shape</h2><div class="row" id="invs"></div><p id="tipline" style="margin-top:8px"></p></div>
+  <div><h2>Fingers for</h2><div class="row" id="hands"><button id="h-r" data-h="0">Right hand</button><button id="h-l" data-h="1">Left hand</button></div></div>
+  <div><h2>Chords in this key</h2><p>Tap a chord to hear it. Numbers show which finger to use, with the thumb as 1.</p><div id="cards"></div></div>
+  <div><h2>Play a progression</h2><div class="row" id="progs"></div>
+    <label for="tempo" style="display:block;margin-top:12px">Speed: <span id="bpm"></span> beats a minute</label>
+    <input id="tempo" type="range" min="50" max="150" step="5" value="90"></div>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), mod=(a,b)=>((a%b)+b)%b;
+// ---- Theory. n counts steps along the line of fifths: C=0, G=1, F=-1
+const name=n=>'FCGDAEB'[mod(n+1,7)]+(a=>a>0?'♯'.repeat(a):'♭'.repeat(-a))(Math.floor((n+1)/7));
+const pc=n=>mod(n*7,12);
+const DEG=[[0,'M'],[2,'m'],[4,'m'],[-1,'M'],[1,'M'],[3,'m'],[5,'d']];
+const NUM=[['I','ii','iii','IV','V','vi','vii°'],['III','iv','v','VI','VII','i','ii°']];
+const ORDER=[[0,1,2,3,4,5,6],[5,6,0,1,2,3,4]];
+const PROGS=[[[0,4,5,3],[0,5,3,4],[0,3,4,0],[1,4,0,0],[5,3,0,4]],[[5,3,0,4],[5,1,2,5],[5,4,3,4],[5,0,4,1]]];
+const SUF={M:'',m:'m',d:'dim'};
+const IV={M:[[0,0],[4,4],[7,1]],m:[[0,0],[3,-3],[7,1]],d:[[0,0],[3,-3],[6,-6]]}; // [semitones, steps in fifths]
+// Notes of a chord, lowest first. The lowest note always lies in F3 to E4 (53 to 64)
+function voice(n,q,inv){
+  const t=IV[q].map(([s,f],i)=>({p:mod(pc(n)+s,12),n:name(n+f),i})),o=[...t.slice(inv),...t.slice(0,inv)];
+  let m=53+mod(o[0].p-5,12);return o.map((x,j)=>{if(j)m+=mod(x.p-m,12);return{...x,m,inv}});
+}
+// ---- State
+const S={k:1,flat:false,minor:0,view:'chords',inv:0,left:0,bpm:90};
+try{Object.assign(S,JSON.parse(localStorage.getItem('cof-piano')||'{}'))}catch(e){}
+Object.assign(S,self.claude?.hot?.data||{});
+self.claude?.hot?.snapshot?.(()=>S);
+const save=()=>{try{localStorage.setItem('cof-piano',JSON.stringify(S))}catch(e){}};
+const N=()=>S.k<6?S.k:S.k>6?S.k-12:S.flat?-6:6;
+let lit=-1, rot=-30*S.k;
+// ---- Wheel drawing
+const R=[200,128,64], P=(r,d)=>{const t=(d-90)*Math.PI/180;return[(r*Math.cos(t)).toFixed(2),(r*Math.sin(t)).toFixed(2)]};
+const wedge=(a,b,k)=>`M${P(a,k*30-15)}A${a} ${a} 0 0 1 ${P(a,k*30+15)}L${P(b,k*30+15)}A${b} ${b} 0 0 0 ${P(b,k*30-15)}Z`;
+const all=[...Array(12).keys()];
+$('wheel').innerHTML=`<defs><radialGradient id="hub"><stop offset="0" stop-color="#2b2155"/><stop offset="1" stop-color="#130e29"/></radialGradient>
+<marker id="tip" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="context-stroke"/></marker></defs>
+<g id="spin">${all.map(k=>`<path class="w" id="o${k}" d="${wedge(R[0],R[1],k)}"/><path class="w" id="i${k}" d="${wedge(R[1],R[2],k)}"/>`).join('')}</g>
+<g id="labs">${all.map(k=>`<text id="a${k}"></text><text id="b${k}"></text>`).join('')}</g>
+<g id="nums"></g><path id="arc" fill="none" stroke-width="4" stroke-linecap="round" marker-end="url(#tip)"/>
+<path id="mark" d="M-11 -226H11L0 -206Z" fill="#45d69a"/>
+<circle r="60" fill="url(#hub)" stroke="#7a70a8" stroke-width="1.5"/>
+<text id="c1" y="-8" font-size="42" font-weight="900"></text><text id="c2" y="27" font-size="15" font-weight="700" style="fill:#c0b2ff"></text>`;
+const lines=(el,t,x,y,size)=>{const p=t.split('/');
+  el.innerHTML=p.length>1?`<tspan x="${x}" y="${y-size*.42}">${p[0]}</tspan><tspan x="${x}" y="${y+size*.42}">${p[1]}</tspan>`:`<tspan x="${x}" y="${y}">${t}</tspan>`;
+  el.setAttribute('font-size',size)};
+function place(){
+  $('spin').setAttribute('transform',`rotate(${rot})`);
+  for(const k of all){
+    const d=k*30+rot,[x,y]=P(164,d).map(Number),up=S.view==='chords'&&Math.abs(off(k))<2,[u,v]=P(up?103:97,d).map(Number);
+    const A=$('a'+k),B=$('b'+k);
+    lines(A,A.dataset.t,x,y,A.dataset.t.includes('/')?23:31); lines(B,B.dataset.t,u,v,B.dataset.t.includes('/')?14:18);
+  }
+}
+const off=k=>mod(k-S.k+6,12)-6;
+const wheelN=k=>k<=6?k:k-12;
+function paint(){
+  const n=N(),V=S.view,sharp=n>=0;
+  for(const k of all){
+    const d=off(k),near=Math.abs(d)<2&&V==='chords',m=wheelN(k);
+    $('a'+k).dataset.t=near?name(n+d):k===6?'F♯/G♭':name(m);
+    $('b'+k).dataset.t=near?name(n+d+3)+'m':k===6?'D♯m/E♭m':name(m+3)+'m';
+    let o='#ffffff0c',i='#ffffff08';
+    if(near){o='#6a50c7';i='#2f7f9f'}
+    if(V==='signs'){
+      const c=sharp?'#45d69a':'#f5b04d',inArc=sharp?(m>0&&m<=n):(wheelN(k)<0||k===6)&&(k===6?-6:m)>=n;
+      if(inArc)o=c+'44'; if(d===0)o=c+'b0';
+    }
+    if(V==='minors'){i='#5cc3e62e';if(d===0){i='#2f94b8';o='#45d69a80'}}
+    if(lit>=0&&V==='chords'){const[f,q]=DEG[lit]; if(q==='M'&&d===f)o='#25996b'; if(q==='m'&&d===f-3)i='#25996b'}
+    $('o'+k).style.fill=o;$('i'+k).style.fill=i;
+    $('b'+k).setAttribute('font-weight',i==='#ffffff08'?500:700);$('a'+k).setAttribute('font-weight',900);
+  }
+  const Q=NUM[S.minor];
+  $('nums').innerHTML=V!=='chords'?'':[[3,-30],[0,0],[4,30]].map(([g,a])=>`<text class="num" x="${P(219,a)[0]}" y="${P(219,a)[1]}">${Q[g]}</text>`).join('')
+    +[[1,-30],[5,0],[2,30]].map(([g,a])=>`<text class="num in" x="${P(80,a)[0]}" y="${P(80,a)[1]}">${Q[g]}</text>`).join('');
+  $('mark').style.display=V==='chords'?'none':'';
+  const arc=$('arc');arc.style.display=V==='signs'?'':'none';arc.setAttribute('stroke',sharp?'#45d69a':'#f5b04d');
+  arc.setAttribute('d',sharp?`M${P(214,14)}A214 214 0 0 1 ${P(214,72)}`:`M${P(214,-14)}A214 214 0 0 0 ${P(214,-72)}`);
+  // centre and words
+  const key=name(n),rel=name(n+3)+'m',c=Math.abs(n),home=S.minor?rel:key,full=S.minor?name(n+3)+' minor':key+' major';
+  const count=c?`${c} ${sharp?'sharp':'flat'}${c>1?'s':''}`:'no ♯ or ♭';
+  if(lit>=0){const[f,q]=DEG[lit];$('c1').textContent=name(n+f)+(q==='m'?'m':q==='d'?'°':'');$('c2').textContent=Q[lit]}
+  else{$('c1').textContent=home;$('c2').textContent=count}
+  const list=c?[...(sharp?'FCGDAEB':'BEADGCF')].slice(0,c).map(l=>l+(sharp?'♯':'♭')).join('  '):'';
+  const notes=ORDER[S.minor].map(g=>name(n+DEG[g][0])).join('  ');
+  const T={chords:['Key of '+full,'neighbours belong together.','var(--green)',`Notes: <b>${notes}</b>. The six lit chords fit this key.`],
+    signs:n>0?['Clockwise','adds a sharp.','var(--green)',`${full} has ${count}: <b>${list}</b>`]:n<0?['Anticlockwise','adds a flat.','var(--amber)',`${full} has ${count}: <b>${list}</b>`]:['Start at C','with no sharps or flats.','var(--green)','Turn the wheel either way. Each step changes one note.'],
+    minors:['Inside:','the relative minors.','var(--cyan)',`<b>${key}</b> major and <b>${rel}</b> share the same notes and the same chords.`]}[V];
+  $('head').textContent=T[0];$('sub').textContent=T[1];$('sub').style.color=T[2];$('info').innerHTML=T[3];
+  $('wheel').setAttribute('aria-valuenow',S.k);$('wheel').setAttribute('aria-valuetext',full+', '+(c?count:'no sharps or flats'));
+  $('enh').hidden=S.k!==6;$('enh').textContent=S.flat?'Spell as F♯':'Spell as G♭';
+  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===V));
+  document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===S.minor));
+  $('m-major').textContent=key+' major';$('m-minor').textContent=name(n+3)+' minor';
+  place();
+}
+// ---- Chord lab
+const INV=['Root position','1st inversion','2nd inversion'];
+const TIP=['The chord’s own note is at the bottom.','The middle note of the chord is at the bottom.','The top note of the chord is at the bottom.','Each chord uses the shape nearest to the home chord, so your hand hardly moves.'];
+function chord(g){
+  const n=N(),[f,q]=DEG[g];if(S.inv<3)return voice(n+f,q,S.inv);
+  const h=ORDER[S.minor][0],H=voice(n+DEG[h][0],DEG[h][1],0);if(g===h)return H;
+  const cost=v=>v.reduce((a,x,i)=>a+Math.abs(x.m-H[i].m),0);
+  return[0,1,2].map(i=>voice(n+f,q,i)).sort((a,b)=>cost(a)-cost(b))[0];
+}
+// Usual triad fingering, lowest note first
+const finger=(v,i)=>(S.left?[[5,3,1],[5,3,1],[5,2,1]]:[[1,3,5],[1,2,5],[1,3,5]])[v[0].inv][i];
+const BLACK=[1,3,6,8,10],isB=m=>BLACK.includes(mod(m,12));
+function board(lo,hi,W,H,mark){ // mark: midi -> {t,c}
+  let w='',b='',x=1;const u=W;
+  for(let m=lo;m<=hi;m++){const k=mark(m),B=isB(m),X=B?x-u*.31:x,kw=B?u*.62:u,kh=B?H*.6:H;
+    const e=`<rect class="k" data-k="${m}" x="${X}" y="1" width="${kw}" height="${kh}" rx="2" fill="${k?k.c:B?'#17122b':'#f4f1fb'}" stroke="#17122b" stroke-width="1"/>`
+      +(k?`<text x="${X+kw/2}" y="${kh-(B?5:7)}" font-size="${B?u*(String(k.t).length>1?.46:.6):u*.66}" fill="#08221a">${k.t}</text>`:!B&&mod(m,12)===0?`<text x="${X+kw/2}" y="${kh-6}" font-size="${u*.45}" fill="#8b85a5">C</text>`:'');
+    if(B)b+=e;else{w+=e;x+=u}}
+  return w+b;
+}
+function mini(v){const lo=v[0].m<60?53:60,hi=lo+16;
+  return`<svg class="keys" viewBox="0 0 162 66" aria-hidden="true">${board(lo,hi,16,64,m=>{const i=v.findIndex(x=>x.m===m);return i<0?0:{t:finger(v,i),c:'#45d69a'}})}</svg>`}
+function big(){
+  const n=N(),v=lit>=0?chord(lit):0,sc={};DEG.forEach(([f])=>sc[pc(n+f)]=name(n+f));const home=pc(S.minor?n+3:n);
+  $('kt').textContent=v?`${name(n+DEG[lit][0])+SUF[DEG[lit][1]]}: ${v.map(x=>x.n).join('  ')}`:`Notes of ${S.minor?name(n+3)+' minor':name(n)+' major'}`;
+  $('keys').setAttribute('aria-label',$('kt').textContent);
+  $('keys').innerHTML=board(53,76,20,94,m=>{if(v){const x=v.find(x=>x.m===m);return x&&{t:x.n,c:'#45d69a'}}
+    const t=sc[mod(m,12)];return t&&{t,c:mod(m,12)===home?'#45d69a':'#b7a8f5'}});
+}
+function lab(){
+  const n=N();
+  $('invs').innerHTML=[...INV,'Close together'].map((t,i)=>`<button id="inv${i}" data-i="${i}" aria-pressed="${i===S.inv}">${t}</button>`).join('');
+  $('tipline').textContent=TIP[S.inv];
+  document.querySelectorAll('[data-h]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.h===S.left));
+  $('cards').innerHTML=ORDER[S.minor].map((g,j)=>{const[f,q]=DEG[g],v=chord(g);
+    return`<button class="card${j?'':' home'}" id="card${g}" data-g="${g}"><strong>${name(n+f)+SUF[q]}</strong><i>${NUM[S.minor][g]}</i>${mini(v)}<b>${v.map(x=>x.n).join('  ')}</b>${S.inv===3?`<small>${INV[v[0].inv]}</small>`:''}</button>`}).join('');
+  big();
+  $('progs').innerHTML=PROGS[S.minor].map((p,i)=>`<button id="prog${i}" data-p="${i}" aria-pressed="${playing===i}">${playing===i?'Stop':p.map(g=>NUM[S.minor][g]).join(' – ')}</button>`).join('');
+  $('bpm').textContent=S.bpm;$('tempo').value=S.bpm;
+}
+// ---- Piano sound
+let ctx,out,playing=-1,timer=0,unlit=0;const bank={};
+function audio(){
+  if(!ctx){try{navigator.audioSession.type='playback'}catch(e){}
+    ctx=new(self.AudioContext||self.webkitAudioContext)();out=ctx.createDynamicsCompressor();const g=ctx.createGain();g.gain.value=.55;out.connect(g).connect(ctx.destination)}
+  if(ctx.state!=='running')ctx.resume();
+}
+function tone(m){
+  if(bank[m])return bank[m];
+  const sr=ctx.sampleRate,f=440*2**((m-69)/12),b=ctx.createBuffer(1,sr*2.4|0,sr),d=b.getChannelData(0);
+  for(let h=1;h<=9;h++){const fh=f*h*Math.sqrt(1+.0004*h*h);if(fh>sr*.45)break;
+    const a=.5*[0,1,.55,.32,.2,.13,.08,.05,.04,.025][h],w=2*Math.PI*fh/sr,k=Math.exp(-(1.3+.75*h)*(f/262)**.5/sr),c=2*Math.cos(w);
+    let y1=-Math.sin(w),y2=-Math.sin(2*w),e=a;for(let i=0;i<d.length;i++){const y=c*y1-y2;y2=y1;y1=y;d[i]+=y*e;e*=k}}
+  for(let i=0,A=sr*.004|0;i<A;i++)d[i]*=i/A;
+  for(let i=0,F=sr*.25|0;i<F;i++)d[d.length-1-i]*=i/F;
+  return bank[m]=b;
+}
+let live=[];
+function press(ms,vol){
+  audio();const t=ctx.currentTime+.02;live.forEach(v=>v.gain.setTargetAtTime(0,t,.06));live=[];
+  ms.forEach((m,i)=>{const s=ctx.createBufferSource(),a=ctx.createGain();s.buffer=tone(m);a.gain.value=vol;s.connect(a).connect(out);s.start(t+i*.006);live.push(a)});
+}
+const strum=(g,soft)=>press(chord(g).map(x=>x.m),soft?.24:.4);
+function light(g){lit=g;document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',+c.dataset.g===g));paint();big()}
+function stop(){clearTimeout(timer);clearTimeout(unlit);const was=playing;playing=-1;if(lit>=0)light(-1);if(was>=0)lab()}
+function start(i){
+  stop();playing=i;lab();let beat=0;const p=PROGS[S.minor][i];
+  const step=()=>{const g=p[Math.floor(beat/4)%p.length],b=beat%4;if(b===0)light(g);strum(g,b===1||b===3);beat++;timer=setTimeout(step,60000/S.bpm)};step();
+}
+// ---- Turning
+let raf=0,dragging=null;
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function setKey(k){k=mod(k,12);if(k===S.k)return;S.k=k;lit=-1;if(playing<0)clearTimeout(unlit);paint();lab();save()}
+function glide(target){
+  cancelAnimationFrame(raf);const from=rot,t0=performance.now(),D=calm.matches?1:Math.min(900,320+Math.abs(target-from)*3);
+  const f=now=>{const p=Math.min(1,Math.max(0,(now-t0)/D));rot=from+(target-from)*(1-(1-p)**3);setKey(Math.round(-rot/30));place();if(p<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f);
+}
+let goal=rot;
+const turn=s=>{goal=Math.round((Math.abs(goal-rot)<95?goal:rot)/30)*30-30*s;glide(goal)};
+const W=$('wheel');
+const at=e=>{const b=W.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;return{d:Math.atan2(y,x)*180/Math.PI,r:Math.hypot(x,y)*476/b.width}};
+W.addEventListener('pointerdown',e=>{if(!e.isPrimary||dragging)return;cancelAnimationFrame(raf);const p=at(e);dragging={id:e.pointerId,last:p.d,r:p.r,x:e.clientX,y:e.clientY,moved:false,v:0,t:performance.now()};W.setPointerCapture(e.pointerId);W.classList.add('drag')});
+W.addEventListener('pointermove',e=>{const g=dragging;if(!g||e.pointerId!==g.id)return;
+  if(!g.moved){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<6)return;g.moved=true;g.last=at(e).d;return}
+  const p=at(e);let d=mod(p.d-g.last+180,360)-180;if(p.r<30)d=0;
+  g.last=p.d;const now=performance.now(),dt=Math.max(1,now-g.t);g.t=now;g.v=.7*g.v+.3*d/dt;rot+=d;setKey(Math.round(-rot/30));place()});
+const up=e=>{const g=dragging;if(!g||e.pointerId!==g.id)return;dragging=null;W.classList.remove('drag');
+  if(!g.moved&&e.type==='pointerup'){
+    if(g.r<R[2]){goal=Math.round(rot/30)*30;glide(goal);tap(S.minor?5:0);return}
+    if(g.r<=R[0]+4){const k=mod(Math.round((g.last+90-rot)/30),12),m=g.r<R[1]?1:0;if(m!==S.minor){stop();S.minor=m}
+      const cur=Math.round(-rot/30);goal=-30*(cur+mod(k-cur+6,12)-6);paint();lab();save();glide(goal);return}
+  }
+  const v=performance.now()-g.t<80?g.v:0;goal=Math.round((rot+Math.max(-400,Math.min(400,v*260)))/30)*30;glide(goal)};
+W.addEventListener('pointerup',up);W.addEventListener('pointercancel',up);
+W.addEventListener('keydown',e=>{const s={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(s){e.preventDefault();turn(s)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(S.minor?5:0)}});
+function tap(g){stop();strum(g);light(g);unlit=setTimeout(()=>light(-1),1400)}
+$('right').onclick=()=>turn(1);$('left').onclick=()=>turn(-1);
+$('enh').onclick=()=>{S.flat=!S.flat;paint();lab();save()};
+$('views').onclick=e=>{const b=e.target.closest('[data-v]');if(b){S.view=b.dataset.v;paint();save()}};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{stop();S.minor=+b.dataset.m;paint();lab();save()});
+$('cards').onclick=e=>{const b=e.target.closest('[data-g]');if(b)tap(+b.dataset.g)};
+$('invs').onclick=e=>{const b=e.target.closest('[data-i]');if(b){S.inv=+b.dataset.i;lab();if(lit>=0)light(lit);save();$('inv'+S.inv).focus()}};
+$('hands').onclick=e=>{const b=e.target.closest('[data-h]');if(b){S.left=+b.dataset.h;lab();if(lit>=0)light(lit);save()}};
+$('keys').onclick=e=>{const k=e.target.closest('[data-k]');if(k){press([+k.dataset.k],.5);k.setAttribute('opacity','.55');setTimeout(()=>k.removeAttribute('opacity'),180)}};
+$('progs').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const i=+b.dataset.p;playing===i?stop():start(i);$('prog'+i).focus()};
+$('tempo').oninput=e=>{S.bpm=+e.target.value;$('bpm').textContent=S.bpm;save()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+paint();lab();
+}
+</script>
+</body>
+</html>
